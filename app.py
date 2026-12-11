@@ -1,55 +1,52 @@
 import streamlit as st
 import yfinance as yf
-import plotly.graph_objects as go
 import streamlit.components.v1 as components
 
-st.title("TRADING AI PRO - Exnovia")
-st.write("Grafico del mercado en vivo + IA")
+st.title("TRADING AI PRO - Ennova OTC")
+st.write("Sincronizado con Ennova - Mercado OTC")
 
 opciones = {
-    "EURUSD": ("EURUSD=X", "OANDA:EURUSD"),
-    "GBPUSD": ("GBPUSD=X", "OANDA:GBPUSD"),
-    "BTC": ("BTC-USD", "BINANCE:BTCUSDT"),
-    "ETH": ("ETH-USD", "BINANCE:ETHUSDT"),
-    "ORO": ("GC=F", "OANDA:XAUUSD")
+    "EURUSD OTC": ("EURUSD=X", "OANDA:EURUSD"),
+    "GBPUSD OTC": ("GBPUSD=X", "OANDA:GBPUSD"),
+    "USDJPY OTC": ("USDJPY=X", "OANDA:USDJPY"),
+    "AUDUSD OTC": ("AUDUSD=X", "OANDA:AUDUSD"),
+    "USDCAD OTC": ("USDCAD=X", "OANDA:USDCAD"),
+    "EURJPY OTC": ("EURJPY=X", "OANDA:EURJPY"),
+    "GBPJPY OTC": ("GBPJPY=X", "OANDA:GBPJPY"),
+    "BTC OTC": ("BTC-USD", "BINANCE:BTCUSDT"),
+    "ETH OTC": ("ETH-USD", "BINANCE:ETHUSDT"),
+    "ORO OTC": ("GC=F", "OANDA:XAUUSD"),
 }
 
-elegido = st.selectbox("Donde estas operando?", list(opciones.keys()))
+elegido = st.selectbox("Que par OTC estas operando en Ennova?", list(opciones.keys()))
 sim_yf, sim_tv = opciones[elegido]
 
-st.subheader(f"Mercado en vivo - {elegido}")
+st.subheader(f"Grafico referencia - {elegido}")
 
-tv_html = f"""
-<div id="tv"></div>
-<script src="https://s3.tradingview.com/tv.js"></script>
-<script>
-new TradingView.widget({{
-  "width": "100%", "height": 400,
-  "symbol": "{sim_tv}",
-  "interval": "5",
-  "timezone": "America/Bogota",
-  "theme": "dark",
-  "style": "1",
-  "locale": "es",
-  "container_id": "tv"
-}});
-</script>
-"""
-components.html(tv_html, height=420)
+tv_url = f"https://s.tradingview.com/widgetembed/?frameElementId=tradingview&symbol={sim_tv}&interval=1&hidesidetoolbar=1&hidetoptoolbar=1&symboledit=1&saveimage=1&toolbarbg=f1f3f6&studies=[]&theme=dark&style=1&timezone=America%2FBogota&withdateranges=1&showpopupbutton=1&locale=es"
+components.iframe(tv_url, height=400)
 
-if st.button("ANALIZAR CON IA"):
-    d = yf.download(sim_yf, period="1d", interval="5m", progress=False)
+st.write("---")
+st.subheader("Sincronizar con Ennova")
+precio_ennova = st.number_input("Escribe el precio que ves AHORA en Ennova:", value=0.0, format="%.5f")
+st.caption("Ejemplo: si en Ennova EURUSD esta en 1.07850, escribes 1.07850")
+
+if st.button("ANALIZAR CON IA - OTC"):
+    d = yf.download(sim_yf, period="1d", interval="1m", progress=False)
     d = d.tail(50)
     d.columns = [c[0] if isinstance(c, tuple) else c for c in d.columns]
-    fig = go.Figure(data=[go.Candlestick(x=d.index, open=d['Open'], high=d['High'], low=d['Low'], close=d['Close'], increasing_line_color='green', decreasing_line_color='red')])
-    fig.update_layout(title=f"Velas IA - {elegido}", xaxis_rangeslider_visible=False, height=350)
-    st.plotly_chart(fig, use_container_width=True)
+    st.subheader(f"Analisis IA OTC - {elegido}")
+    st.line_chart(d['Close'])
     c = d['Close'].values.flatten()
-    u = float(c[-1]); p = float(c[0])
-    st.write("Precio actual:", round(u, 5))
-    if u > p:
-        st.success("COMPRA - El mercado esta subiendo")
-    elif u < p:
-        st.error("VENTA - El mercado esta bajando")
+    precio_real = float(c[-1])
+    precio_final = precio_ennova if precio_ennova > 0 else precio_real
+    st.write("Precio Ennova:", precio_final)
+    st.write("Precio Referencia:", round(precio_real, 5))
+    primer = float(c[0])
+    if precio_final > primer:
+        st.success("COMPRA en Ennova OTC - Va subiendo")
+    elif precio_final < primer:
+        st.error("VENTA en Ennova OTC - Va bajando")
     else:
-        st.warning("NO ENTRAR - El mercado esta de lado")
+        st.warning("NO ENTRAR - Esta de lado")
+    st.caption("OTC de Ennova sigue al mercado real, pero Ennova mueve el precio. Por eso usamos tu precio de Ennova para la señal.")
