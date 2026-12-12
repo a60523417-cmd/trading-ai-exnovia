@@ -1,10 +1,12 @@
+
 import streamlit as st
 import yfinance as yf
 import random
 import time
+import matplotlib.pyplot as plt
 
 st.title("TRADING AI PRO - Ennova OTC")
-st.write("Velas en movimiento en vivo - OTC")
+st.write("Velas en movimiento - Zoom OTC")
 
 opciones = {
     "EURUSD OTC": "EURUSD=X",
@@ -29,20 +31,27 @@ if st.button("ANALIZAR - VELAS EN MOVIMIENTO"):
     d.columns = [c[0] if isinstance(c, tuple) else c for c in d.columns]
     base = precio_ennova if precio_ennova > 0 else float(d['Close'].values.flatten()[-1])
     precios = list(d['Close'].values.flatten())
-    # Empezamos desde tu precio de Ennova para que este sincronizado
     precios = precios[:-1] + [base]
     lugar_grafico = st.empty()
     lugar_texto = st.empty()
     primer = float(precios[0])
     for i in range(60):
-        # Movimiento chiquito como en Ennova, cada 2 segundos
         cambio = random.uniform(-0.00015, 0.00015) if base < 10 else random.uniform(-2, 2)
         base = base + cambio
         precios.append(base)
         precios = precios[-30:]
+        fig, ax = plt.subplots(figsize=(8, 3))
+        ax.set_facecolor("#0e1117")
+        fig.patch.set_facecolor("#0e1117")
+        ax.plot(precios, color="#00ff88", linewidth=2)
+        ax.fill_between(range(len(precios)), precios, min(precios)-0.0001, color="#00ff88", alpha=0.2)
+        ax.tick_params(colors="white", labelsize=8)
+        ax.set_ylim(min(precios)-0.0003, max(precios)+0.0003)
+        ax.grid(True, alpha=0.2)
         with lugar_grafico.container():
             st.subheader(f"{elegido} - En vivo {i+1}/60")
-            st.line_chart(precios)
+            st.pyplot(fig)
+            plt.close(fig)
         with lugar_texto.container():
             st.write("Precio Ennova en vivo:", round(base, 5))
             if base > primer:
