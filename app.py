@@ -15,12 +15,8 @@ for a in bases:
             opciones.append(txt)
 opciones.append("BTCUSD OTC")
 opciones.append("ETHUSD OTC")
-opciones.append("SOLUSD OTC")
 opciones.append("ORO OTC")
-opciones.append("PLATA OTC")
 opciones.append("TESLA OTC")
-opciones.append("APPLE OTC")
-opciones.append("AMAZON OTC")
 elegido = st.selectbox("Elige:", opciones)
 precio = st.number_input("Precio Ennova:", value=1.54785)
 if "velas" not in st.session_state:
@@ -63,6 +59,9 @@ def vivo():
     st.plotly_chart(fig, use_container_width=True)
     st.write("Precio:")
     st.write(round(base, 5))
+vivo()
+if st.button("ANALIZAR AHORA"):
+    velas = st.session_state.velas
     verdes = 0
     for vv in velas:
         if vv[3] >= vv[0]:
@@ -80,22 +79,4 @@ def vivo():
         st.progress(conf / 100)
         st.success("COMPRA AHORA - " + str(conf) + "%")
     elif rojas >= 9:
-        conf = 60 + rojas * 2
-        if conf > 95:
-            conf = 95
-        st.write("Confianza: " + str(conf) + "%")
-        st.progress(conf / 100)
-        st.error("VENTA AHORA - " + str(conf) + "%")
-    elif verdes > rojas:
-        st.write("Confianza: 60%")
-        st.progress(0.6)
-        st.success("COMPRA - 60% - Leve")
-    elif rojas > verdes:
-        st.write("Confianza: 60%")
-        st.progress(0.6)
-        st.error("VENTA - 60% - Leve")
-    else:
-        st.write("Confianza: 40%")
-        st.progress(0.4)
-        st.warning("NO OPERAR - ESPERA - 40%")
-vivo()
+        conf = 
