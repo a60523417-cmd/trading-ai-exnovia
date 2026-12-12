@@ -28,7 +28,7 @@ if "velas" not in st.session_state:
         st.session_state.velas.append([o, h, l, c])
         p = c
     st.session_state.base = p
-if st.button("MOVER VELA - como broker"):
+if st.button("MOVER VELA"):
     velas = st.session_state.velas
     base = st.session_state.base
     base = base + random.uniform(-0.00015, 0.00015)
@@ -59,9 +59,33 @@ if st.button("ANALIZAR AHORA"):
         if vv[3] >= vv[0]:
             verdes += 1
     rojas = len(velas) - verdes
+    total = len(velas)
+    pct_verde = int(verdes * 100 / total)
+    pct_rojo = int(rojas * 100 / total)
+    st.write("Velas verdes:")
+    st.write(str(pct_verde) + "%")
+    st.write("Velas rojas:")
+    st.write(str(pct_rojo) + "%")
     if verdes >= 10:
-        st.success("COMPRA AHORA")
+        conf = 70 + verdes
+        if conf > 95:
+            conf = 95
+        st.write("Confianza COMPRA:")
+        st.write(str(conf) + "%")
+        st.progress(conf / 100)
+        st.success("COMPRA AHORA - " + str(conf) + "%")
     elif rojas >= 10:
-        st.error("VENTA AHORA")
+        conf = 70 + rojas
+        if conf > 95:
+            conf = 95
+        st.write("Confianza VENTA:")
+        st.write(str(conf) + "%")
+        st.progress(conf / 100)
+        st.error("VENTA AHORA - " + str(conf) + "%")
     else:
-        st.warning("NO OPERAR - ESPERA")
+        st.write("Confianza:")
+        st.write("40%")
+        st.progress(0.4)
+        st.warning("NO OPERAR - ESPERA - 40%")
+else:
+    st.info("Dale a MOVER VELA y luego a ANALIZAR AHORA")
