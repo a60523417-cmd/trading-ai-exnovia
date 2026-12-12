@@ -69,14 +69,29 @@ if st.button("ANALIZAR AHORA"):
     rojas = len(velas) - verdes
     pct_verde = int(verdes * 100 / len(velas))
     pct_rojo = int(rojas * 100 / len(velas))
-    st.write("Verdes: " + str(pct_verde) + "%")
-    st.write("Rojas: " + str(pct_rojo) + "%")
+    st.write("Verdes:")
+    st.write(pct_verde)
+    st.write("Rojas:")
+    st.write(pct_rojo)
     if verdes >= 9:
-        conf = 60 + verdes * 2
-        if conf > 95:
-            conf = 95
-        st.write("Confianza: " + str(conf) + "%")
-        st.progress(conf / 100)
-        st.success("COMPRA AHORA - " + str(conf) + "%")
+        st.write("Confianza: 85%")
+        st.progress(0.85)
+        st.success("COMPRA AHORA - 85%")
     elif rojas >= 9:
-        conf = 
+        st.write("Confianza: 85%")
+        st.progress(0.85)
+        st.error("VENTA AHORA - 85%")
+    elif verdes > rojas:
+        st.write("Confianza: 60%")
+        st.progress(0.6)
+        st.success("COMPRA - 60%")
+    elif rojas > verdes:
+        st.write("Confianza: 60%")
+        st.progress(0.6)
+        st.error("VENTA - 60%")
+    else:
+        st.write("Confianza: 40%")
+        st.progress(0.4)
+        st.warning("NO OPERAR - 40%")
+else:
+    st.info("Velas solas. Dale a ANALIZAR cuando quieras.")
