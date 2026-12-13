@@ -1,6 +1,6 @@
 import streamlit as st
 import random
-import pandas as pd
+import matplotlib.pyplot as plt
 import time
 st.title("TRADING AI PRO")
 bases = ["EUR","GBP","USD","JPY"]
@@ -22,42 +22,55 @@ precio = st.number_input("Precio Exnova:", value=1.54785)
 if "velas" not in st.session_state:
     st.session_state.velas = []
     p = precio
-    for i in range(30):
-        p = p + random.uniform(-0.0004, 0.0004)
-        st.session_state.velas.append(round(p, 5))
+    for i in range(15):
+        o = p
+        c = o + random.uniform(-0.0004, 0.0004)
+        h = max(o, c) + 0.0001
+        l = min(o, c) - 0.0001
+        st.session_state.velas.append([o, h, l, c])
+        p = c
     st.session_state.base = p
+    st.session_state.cont = 0
 if "texto" not in st.session_state:
     st.session_state.texto = "Dale a ANALIZAR cuando quieras."
 if "verdes" not in st.session_state:
     st.session_state.verdes = 0
 if "rojas" not in st.session_state:
     st.session_state.rojas = 0
+mover = st.checkbox("MOVER SOLAS", value=True)
 st.subheader(elegido)
 st.write("Precio:")
 st.write(round(st.session_state.base, 5))
-datos = pd.DataFrame({"Precio": st.session_state.velas})
-st.line_chart(datos, height=300)
-if st.button("ACTUALIZAR GRAFICA"):
-    base = st.session_state.base
-    base = base + random.uniform(-0.0004, 0.0004)
-    velas = st.session_state.velas
-    velas.append(round(base, 5))
-    velas = velas[-30:]
-    st.session_state.velas = velas
-    st.session_state.base = base
-    st.rerun()
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.set_facecolor("black")
+fig.patch.set_facecolor("black")
+ax.tick_params(colors="white")
+velas = st.session_state.velas
+for i, v in enumerate(velas):
+    o = v[0]
+    h = v[1]
+    l = v[2]
+    c = v[3]
+    if c >= o:
+        color = "green"
+    else:
+        color = "red"
+    ax.plot([i, i], [l, h], color=color, linewidth=1)
+    ax.add_patch(plt.Rectangle((i-0.3, min(o, c)), 0.6, abs(c-o)+0.00001, color=color))
+ax.set_xlim(-1, 16)
+st.pyplot(fig)
 if st.button("ANALIZAR AHORA"):
     velas = st.session_state.velas
     verdes = 0
-    for i in range(1, len(velas)):
-        if velas[i] >= velas[i-1]:
+    for vv in velas:
+        if vv[3] >= vv[0]:
             verdes += 1
-    rojas = len(velas) - 1 - verdes
+    rojas = len(velas) - verdes
     st.session_state.verdes = verdes
     st.session_state.rojas = rojas
-    if verdes >= 18:
+    if verdes >= 9:
         st.session_state.texto = "COMPRA AHORA - 85%"
-    elif rojas >= 18:
+    elif rojas >= 9:
         st.session_state.texto = "VENTA AHORA - 85%"
     elif verdes > rojas:
         st.session_state.texto = "COMPRA - 60%"
@@ -77,4 +90,21 @@ elif st.session_state.texto.startswith("VENTA"):
     st.error(st.session_state.texto)
 else:
     st.info(st.session_state.texto)
-st.write("Si quieres que se mueva sola, dale varias veces a ACTUALIZAR GRAFICA")
+if mover:
+    st.write("Moviendose solas... quita el chulo para analizar tranquilo")
+    base = st.session_state.base
+    base = base + random.uniform(-0.00015, 0.00015)
+    velas = st.session_state.velas
+    velas[-1][3] = base
+    if base > velas[-1][1]:
+        velas[-1][1] = base
+    if base < velas[-1][2]:
+        velas[-1][2] = base
+    st.session_state.cont += 1
+    if st.session_state.cont % 30 == 0:
+        velas.append([base, base, base, base])
+        velas = velas[-15:]
+    st.session_state.velas = velas
+    st.session_state.base = base
+    time.sleep(1)
+    st.rerun()
