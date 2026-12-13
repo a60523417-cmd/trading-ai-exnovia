@@ -2,6 +2,7 @@ import streamlit as st
 import random
 import matplotlib.pyplot as plt
 import time
+import requests
 st.set_page_config(page_title="DESTINY", layout="centered")
 st.markdown("""
 <style>
@@ -11,34 +12,80 @@ h1, h2, h3 { color: #D4AF37 !important; text-align: center; }
 </style>
 """, unsafe_allow_html=True)
 st.markdown("<h1>DESTINY</h1>", unsafe_allow_html=True)
-st.markdown("<p style='text-align:center; color:#D4AF37;'>TU AI DE TRADING</p>", unsafe_allow_html=True)
-bases = ["EUR","GBP","USD","JPY","AUD","CAD","CHF","NZD"]
-opciones = []
-for a in bases:
-    for b in bases:
-        if a != b:
-            opciones.append(a + "/" + b + " OTC")
-opciones.append("BTC/USD OTC")
-opciones.append("ORO OTC")
-elegido = st.selectbox("PAR:", opciones)
-precio = st.number_input("Precio Exnova:", value=172.676)
-if "velas" not in st.session_state:
-    st.session_state.velas = []
-    p = precio
-    for i in range(48):
-        o = p
-        c = o + random.uniform(-0.08, 0.08)
-        h = max(o, c) + 0.05
-        l = min(o, c) - 0.05
-        st.session_state.velas.append([o, h, l, c])
-        p = c
-    st.session_state.base = p
-    st.session_state.cont = 0
+st.markdown("<p style='text-align:center; color:#D4AF37;'>TODOS LOS ACTIVOS DE EXNOVA</p>", unsafe_allow_html=True)
+# TODOS LOS ACTIVOS DE EXNOVA
+activos = {
+"EUR/USD OTC": ("EURUSD=X", 1.08),
+"GBP/USD OTC": ("GBPUSD=X", 1.27),
+"USD/JPY OTC": ("USDJPY=X", 155.0),
+"AUD/USD OTC": ("AUDUSD=X", 0.65),
+"USD/CAD OTC": ("USDCAD=X", 1.36),
+"USD/CHF OTC": ("USDCHF=X", 0.88),
+"NZD/USD OTC": ("NZDUSD=X", 0.61),
+"EUR/GBP OTC": ("EURGBP=X", 0.85),
+"EUR/JPY OTC": ("EURJPY=X", 172.0),
+"GBP/JPY OTC": ("GBPJPY=X", 197.0),
+"EUR/AUD OTC": ("EURAUD=X", 1.66),
+"EUR/CAD OTC": ("EURCAD=X", 1.47),
+"GBP/AUD OTC": ("GBPAUD=X", 1.95),
+"AUD/JPY OTC": ("AUDJPY=X", 101.0),
+"AUD/CAD OTC": ("AUDCAD=X", 0.89),
+"CAD/JPY OTC": ("CADJPY=X", 113.0),
+"CHF/JPY OTC": ("CHFJPY=X", 175.0),
+"EUR/CHF OTC": ("EURCHF=X", 0.95),
+"GBP/CHF OTC": ("GBPCHF=X", 1.12),
+"USD/MXN OTC": ("USDMXN=X", 17.0),
+"USD/BRL OTC": ("USDBRL=X", 5.0),
+"USD/ZAR OTC": ("USDZAR=X", 18.5),
+"BTC/USD OTC": ("BTC-USD", 95000.0),
+"ETH/USD OTC": ("ETH-USD", 3400.0),
+"ORO OTC": ("GC=F", 2650.0),
+"PLATA OTC": ("SI=F", 31.0),
+"TESLA OTC": ("TSLA", 340.0),
+"APPLE OTC": ("AAPL", 230.0),
+"AMAZON OTC": ("AMZN", 200.0),
+}
+def precio_real(ticker):
+    try:
+        url = "https://query1.finance.yahoo.com/v8/finance/chart/" + ticker
+        r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=3)
+        d = r.json()
+        p = d["chart"]["result"][0]["meta"]["regularMarketPrice"]
+        return float(p)
+    except:
+        return None
+elegido = st.selectbox("ELIGE ACTIVO EXNOVA:", list(activos.keys()))
+ticker = activos[elegido][0]
+base_fallback = activos[elegido][1]
+# Si cambias de activo, resetea velas
+if "ultimo_activo" not in st.session_state or st.session_state.ultimo_activo != elegido:
+    st.session_state.ultimo_activo = elegido
+    st.session_state.velas = None
     st.session_state.texto = "Esperando analisis..."
     st.session_state.historial = []
+precio_inicial = precio_real(ticker)
+if precio_inicial is None:
+    precio_inicial = base_fallback
+    st.warning("Sin internet, usando precio simulado para " + elegido)
+else:
+    st.success("Conectado a precio REAL - " + elegido)
+if st.session_state.velas is None:
+    st.session_state.velas = []
+    p = precio_inicial
+    paso_ini = p * 0.0001
+    for i in range(48):
+        o = p
+        c = o + random.uniform(-paso_ini, paso_ini)
+        h = max(o, c) + paso_ini * 0.5
+        l = min(o, c) - paso_ini * 0.5
+        st.session_state.velas.append([o, h, l, c])
+        p = c
+    st.session_state.base = precio_inicial
+    st.session_state.cont = 0
+    st.session_state.minimo = min([x[2] for x in st.session_state.velas]) - paso_ini * 5
+    st.session_state.maximo = max([x[1] for x in st.session_state.velas]) + paso_ini * 5
 st.markdown(f"<h3>{elegido}</h3>", unsafe_allow_html=True)
-st.markdown(f"<h2>PRECIO {round(st.session_state.base, 3)}</h2>", unsafe_allow_html=True)
-st.markdown("<p style='color:#D4AF37;'>GRAFICO - 1m - 5m - 15m</p>", unsafe_allow_html=True)
+st.markdown(f"<h2>PRECIO {round(st.session_state.base, 5)}</h2>", unsafe_allow_html=True)
 fig, ax = plt.subplots(figsize=(9, 4))
 ax.set_facecolor("black")
 fig.patch.set_facecolor("black")
@@ -54,17 +101,13 @@ for i, v in enumerate(velas):
     else:
         color = "#8a6d1a"
     ax.plot([i, i], [l, h], color=color, linewidth=1)
-    ax.add_patch(plt.Rectangle((i-0.35, min(o, c)), 0.7, abs(c-o)+0.001, color=color))
+    ax.add_patch(plt.Rectangle((i-0.35, min(o, c)), 0.7, abs(c-o)+0.00001, color=color))
 linea = st.session_state.base
 ax.plot([-1, 50], [linea, linea], color="#D4AF37", linestyle="--", linewidth=1)
 ax.set_xlim(-1, 49)
+ax.set_ylim(st.session_state.minimo, st.session_state.maximo)
 st.pyplot(fig)
-st.markdown("<p>48 velas - 1m - Exnova</p>", unsafe_allow_html=True)
-st.markdown("<p style='color:#D4AF37;'>ESTRATEGIA</p>", unsafe_allow_html=True)
-st.markdown("<h3>Tendencia</h3>", unsafe_allow_html=True)
-st.write("5 de 7 indicadores en el mismo sentido")
-st.markdown("<p style='color:#D4AF37;'>VENCIMIENTO</p>", unsafe_allow_html=True)
-st.write("15 s - 30 s - 1 min - 3 min - 5 min - 15 min")
+st.markdown("<p style='color:#D4AF37;'>ESTRATEGIA - Tendencia - 1 min</p>", unsafe_allow_html=True)
 mover = st.checkbox("MOVER SOLAS", value=True)
 if st.button("ANALIZAR " + elegido):
     verdes = 0
@@ -74,16 +117,16 @@ if st.button("ANALIZAR " + elegido):
     rojas = len(velas) - verdes
     if verdes >= 28:
         st.session_state.texto = "COMPRA AHORA - 85% - SUBE"
-        st.session_state.historial.insert(0, elegido + " - COMPRA - 1 min")
+        st.session_state.historial.insert(0, elegido + " - COMPRA")
     elif rojas >= 28:
         st.session_state.texto = "VENTA AHORA - 85% - BAJA"
-        st.session_state.historial.insert(0, elegido + " - VENTA - 1 min")
+        st.session_state.historial.insert(0, elegido + " - VENTA")
     elif verdes > rojas:
         st.session_state.texto = "COMPRA - 60%"
-        st.session_state.historial.insert(0, elegido + " - COMPRA - 1 min")
+        st.session_state.historial.insert(0, elegido + " - COMPRA")
     elif rojas > verdes:
         st.session_state.texto = "VENTA - 60%"
-        st.session_state.historial.insert(0, elegido + " - VENTA - 1 min")
+        st.session_state.historial.insert(0, elegido + " - VENTA")
     else:
         st.session_state.texto = "NO OPERAR - 40%"
 st.markdown(f"<h2>{st.session_state.texto}</h2>", unsafe_allow_html=True)
@@ -94,22 +137,28 @@ elif "VENTA" in st.session_state.texto:
 else:
     st.info(st.session_state.texto)
 st.markdown("<p style='text-align:center; color:#D4AF37;'>ULTIMAS SENALES</p>", unsafe_allow_html=True)
-for h in st.session_state.historial[:3]:
+for h in st.session_state.historial[:5]:
     st.write(h)
 if len(st.session_state.historial) == 0:
     st.write("Aun no hay senales. Dale a ANALIZAR.")
 if mover:
-    base = st.session_state.base
-    base = base + random.uniform(-0.05, 0.05)
+    nuevo = precio_real(ticker)
+    if nuevo is not None:
+        base = nuevo
+    else:
+        base = st.session_state.base + random.uniform(-0.01, 0.01)
     velas[-1][3] = base
     if base > velas[-1][1]:
         velas[-1][1] = base
     if base < velas[-1][2]:
         velas[-1][2] = base
     st.session_state.cont += 1
-    if st.session_state.cont % 30 == 0:
+    if st.session_state.cont % 60 == 0:
         velas.append([base, base, base, base])
         velas = velas[-48:]
+        paso = abs(st.session_state.base) * 0.0005
+        st.session_state.minimo = min([x[2] for x in velas]) - paso
+        st.session_state.maximo = max([x[1] for x in velas]) + paso
     st.session_state.velas = velas
     st.session_state.base = base
     time.sleep(1)
