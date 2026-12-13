@@ -2,7 +2,6 @@ import streamlit as st
 import random
 import pandas as pd
 st.title("TRADING AI PRO")
-st.write("Velas 1 MINUTO - Solas")
 bases = ["EUR","GBP","USD","JPY"]
 bases2 = ["AUD","CAD","CHF","NZD"]
 bases3 = ["MXN","ZAR","BRL","PLN"]
@@ -28,7 +27,6 @@ if "velas" not in st.session_state:
     st.session_state.base = p
 if "cont" not in st.session_state:
     st.session_state.cont = 0
+if "texto" not in st.session_state:
+    st.session_state.texto = "Dale a ANALIZAR cuando quieras."
 @st.fragment(run_every=1)
-def vivo():
-    st.session_state.cont += 1
-    base = st
